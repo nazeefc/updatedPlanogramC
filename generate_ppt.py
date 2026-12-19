@@ -1,0 +1,160 @@
+import sys
+from pptx import Presentation
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN
+from pptx.enum.shapes import MSO_SHAPE
+
+def create_presentation():
+    prs = Presentation()
+    prs.slide_width = Inches(13.333)
+    prs.slide_height = Inches(7.5)
+
+    blank_slide_layout = prs.slide_layouts[6] # blank layout
+
+    items = [
+        ("ACG972", "Olive oil", "Store S507", "18 December 2026", "5 / 13 / 5", "0", "5 / 13 / 5", "78.00%", "22.00%"),
+        ("ACG973", "Premium Coffee", "Store S508", "18 December 2026", "8 / 4 / 2", "1", "8 / 4 / 2", "85.50%", "65.00%"),
+        ("ACG974", "Breakfast Cereal", "Store S509", "19 December 2026", "10 / 2 / 1", "2", "10 / 2 / 1", "90.00%", "76.90%"),
+        ("ACG975", "Sparkling Water", "Store S510", "19 December 2026", "6 / 8 / 3", "0", "6 / 8 / 3", "72.00%", "40.00%"),
+        ("ACG976", "Organic Honey", "Store S511", "20 December 2026", "12 / 1 / 0", "0", "12 / 1 / 0", "95.00%", "92.30%"),
+        ("ACG977", "Artisan Pasta", "Store S512", "20 December 2026", "7 / 6 / 2", "1", "7 / 6 / 2", "80.00%", "46.60%"),
+        ("ACG978", "Dark Chocolate", "Store S513", "21 December 2026", "9 / 3 / 1", "0", "9 / 3 / 1", "88.00%", "69.20%"),
+        ("ACG979", "Energy Drinks", "Store S514", "21 December 2026", "4 / 10 / 4", "3", "4 / 10 / 4", "65.00%", "22.20%"),
+        ("ACG980", "Protein Bars", "Store S515", "22 December 2026", "11 / 2 / 0", "1", "11 / 2 / 0", "92.00%", "84.60%"),
+        ("ACG981", "Green Tea", "Store S516", "22 December 2026", "10 / 3 / 2", "0", "10 / 3 / 2", "86.00%", "66.60%"),
+        ("ACG982", "Almond Milk", "Store S517", "23 December 2026", "6 / 7 / 2", "2", "6 / 7 / 2", "75.00%", "40.00%"),
+        ("ACG983", "Tomato Ketchup", "Store S518", "23 December 2026", "12 / 0 / 1", "0", "12 / 0 / 1", "96.00%", "92.30%"),
+        ("ACG984", "Potato Chips", "Store S519", "24 December 2026", "5 / 9 / 3", "1", "5 / 9 / 3", "70.00%", "29.40%"),
+        ("ACG985", "Greek Yogurt", "Store S520", "24 December 2026", "8 / 5 / 1", "0", "8 / 5 / 1", "82.00%", "57.10%"),
+        ("ACG986", "Laundry Detergent", "Store S521", "25 December 2026", "13 / 1 / 1", "0", "13 / 1 / 1", "94.00%", "86.60%")
+    ]
+
+    teal_color = RGBColor(13, 71, 88)
+    gray_color = RGBColor(100, 100, 100)
+
+    for idx, data in enumerate(items):
+        slide = prs.slides.add_slide(blank_slide_layout)
+        display_id, prod_name, store, date_str, match_str, extra_str, sku_str, fam_comp, exact_comp = data
+
+        # Top Header: Category / Breadcrumb
+        tb_cat = slide.shapes.add_textbox(Inches(0.8), Inches(0.4), Inches(11.5), Inches(0.4))
+        p_cat = tb_cat.text_frame.paragraphs[0]
+        p_cat.text = "PLANOGRAM COMPLIANCE / DEVICE TEST RESULTS"
+        p_cat.font.size = Pt(11)
+        p_cat.font.bold = True
+        p_cat.font.color.rgb = teal_color
+
+        # Title: ACG972 | Olive oil
+        tb_title = slide.shapes.add_textbox(Inches(0.8), Inches(0.75), Inches(11.5), Inches(0.6))
+        p_title = tb_title.text_frame.paragraphs[0]
+        p_title.text = f"{display_id} | {prod_name}"
+        p_title.font.size = Pt(24)
+        p_title.font.bold = True
+        p_title.font.color.rgb = RGBColor(0, 0, 0)
+
+        # Subtitle: Store S507 • 18 December 2026
+        tb_sub = slide.shapes.add_textbox(Inches(0.8), Inches(1.35), Inches(11.5), Inches(0.3))
+        p_sub = tb_sub.text_frame.paragraphs[0]
+        p_sub.text = f"Store {store.split(' ')[-1]}  •  {date_str}"
+        p_sub.font.size = Pt(13)
+        p_sub.font.color.rgb = gray_color
+
+        # Section headers for images
+        tb_exp = slide.shapes.add_textbox(Inches(0.8), Inches(1.7), Inches(5.5), Inches(0.3))
+        p_exp = tb_exp.text_frame.paragraphs[0]
+        p_exp.text = "Expected planogram"
+        p_exp.font.size = Pt(13)
+        p_exp.font.bold = True
+        p_exp.font.color.rgb = teal_color
+        p_exp.alignment = PP_ALIGN.CENTER
+
+        tb_act = slide.shapes.add_textbox(Inches(7.0), Inches(1.7), Inches(5.5), Inches(0.3))
+        p_act = tb_act.text_frame.paragraphs[0]
+        p_act.text = "Actual display / afterimage"
+        p_act.font.size = Pt(13)
+        p_act.font.bold = True
+        p_act.font.color.rgb = teal_color
+        p_act.alignment = PP_ALIGN.CENTER
+
+        # Image placeholder rectangles (Left: Expected, Right: Actual)
+        shape_exp = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.5), Inches(2.05), Inches(4.2), Inches(2.4))
+        shape_exp.fill.solid()
+        shape_exp.fill.fore_color.rgb = RGBColor(240, 243, 244)
+        shape_exp.line.color.rgb = RGBColor(200, 205, 210)
+        tf_e = shape_exp.text_frame
+        tf_e.text = "Expected Planogram Image\n(Placeholder)"
+        p_e = tf_e.paragraphs[0]
+        p_e.alignment = PP_ALIGN.CENTER
+        p_e.font.size = Pt(12)
+        p_e.font.color.rgb = RGBColor(120, 130, 140)
+
+        shape_act = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(7.6), Inches(2.05), Inches(4.2), Inches(2.4))
+        shape_act.fill.solid()
+        shape_act.fill.fore_color.rgb = RGBColor(240, 243, 244)
+        shape_act.line.color.rgb = RGBColor(200, 205, 210)
+        tf_a = shape_act.text_frame
+        tf_a.text = "Actual Display / Afterimage\n(Placeholder)"
+        p_a = tf_a.paragraphs[0]
+        p_a.alignment = PP_ALIGN.CENTER
+        p_a.font.size = Pt(12)
+        p_a.font.color.rgb = RGBColor(120, 130, 140)
+
+        # Analysis results title
+        tb_res = slide.shapes.add_textbox(Inches(0.8), Inches(4.55), Inches(11.5), Inches(0.4))
+        p_res = tb_res.text_frame.paragraphs[0]
+        p_res.text = "Analysis results"
+        p_res.font.size = Pt(16)
+        p_res.font.bold = True
+        p_res.font.color.rgb = teal_color
+
+        # Table (6 rows, 2 columns) - Note: Family match row excluded as requested!
+        rows = 6
+        cols = 2
+        left = Inches(0.8)
+        top = Inches(4.95)
+        width = Inches(11.7)
+        height = Inches(2.0)
+
+        table_shape = slide.shapes.add_table(rows, cols, left, top, width, height)
+        table = table_shape.table
+        table.columns[0].width = Inches(7.5)
+        table.columns[1].width = Inches(4.2)
+
+        table_data = [
+            ("Metric", "App-reported result"),
+            ("Match / mismatch / uncertain", match_str),
+            ("Extra facings", extra_str),
+            ("Exact SKU matches / mismatches / uncertain", sku_str),
+            ("Family compliance", fam_comp),
+            ("Exact SKU compliance", exact_comp)
+        ]
+
+        for r_idx, row_content in enumerate(table_data):
+            for c_idx, cell_value in enumerate(row_content):
+                cell = table.cell(r_idx, c_idx)
+                cell.text = cell_value
+                p = cell.text_frame.paragraphs[0]
+                p.font.size = Pt(11)
+
+                if r_idx == 0:
+                    cell.fill.solid()
+                    cell.fill.fore_color.rgb = teal_color
+                    p.font.bold = True
+                    p.font.color.rgb = RGBColor(255, 255, 255)
+                else:
+                    cell.fill.solid()
+                    if r_idx % 2 == 1:
+                        cell.fill.fore_color.rgb = RGBColor(245, 248, 249)
+                    else:
+                        cell.fill.fore_color.rgb = RGBColor(255, 255, 255)
+                    p.font.color.rgb = RGBColor(30, 30, 30)
+                    if c_idx == 1:
+                        p.font.bold = True
+
+    output_path = "planogram_comparison_15_displays.pptx"
+    prs.save(output_path)
+    print(f"Presentation saved successfully to {output_path}")
+
+if __name__ == "__main__":
+    create_presentation()
