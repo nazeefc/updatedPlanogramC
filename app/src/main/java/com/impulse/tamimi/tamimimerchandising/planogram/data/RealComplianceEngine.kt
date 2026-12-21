@@ -194,7 +194,7 @@ class RealComplianceEngine(context: Context) : ComplianceEngine {
             null
         }
         val ocr: OcrEngine = MlKitOcr()
-        return PlanogramAnalyzer(appContext, embedder, ocr)
+        return PlanogramAnalyzer(appContext, embedder, ocr, minRecognisedShare = 0.0)
     }
 
     private fun hasEmbedderAsset(): Boolean =
@@ -224,7 +224,11 @@ class RealComplianceEngine(context: Context) : ComplianceEngine {
         val shelves = product.actualShelves.ifEmpty { product.planShelves }
         if (shelves.isEmpty()) return null
         val shelf = shelves.first()
-        return if (product.actualShelves.isEmpty()) "Planned on shelf $shelf" else "Shelf $shelf"
+        return if (product.actualShelves.isEmpty()) {
+            "Planned Shelf $shelf (Approved Planogram)"
+        } else {
+            "Actual Shelf $shelf (Employee Photo)"
+        }
     }
 
     private fun unclear(

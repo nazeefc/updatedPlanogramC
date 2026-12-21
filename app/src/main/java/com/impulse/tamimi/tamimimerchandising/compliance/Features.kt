@@ -148,10 +148,24 @@ class CombinedOcr(private vararg val engines: OcrEngine) : OcrEngine {
     override fun close() = engines.forEach { it.close() }
 }
 
-/** OCR needs text at least ~20 px high: small crops are enlarged first. */
-fun ocrReady(bitmap: Bitmap, minHeight: Int = 600): Bitmap =
-    if (bitmap.height >= minHeight) bitmap
+/** OCR needs text at least ~20 px high: small crops are enlarged first, with CLAHE contrast enhancement for blurry text. */
+fun ocrReady(bitmap: Bitmap, minHeight: Int = 600): Bitmap {
+    val resized = if (bitmap.height >= minHeight) bitmap
     else Bitmap.createScaledBitmap(bitmap, bitmap.width * minHeight / bitmap.height, minHeight, true)
+    return runCatching {
+        val mat = resized.toRgbaMat()
+        val gray = Mat()
+        Imgproc.cvtColor(mat, gray, Imgproc.COLOR_RGBA2GRAY)
+        val clahe = Imgproc.createCLAHE(3.0, Size(8.0, 8.0))
+        val enhancedGray = Mat()
+        clahe.apply(gray, enhancedGray)
+        val enhancedRgba = Mat()
+        Imgproc.cvtColor(enhancedGray, enhancedRgba, Imgproc.COLOR_GRAY2RGBA)
+        val out = enhancedRgba.toBitmap()
+        mat.release(); gray.release(); enhancedGray.release(); enhancedRgba.release()
+        out
+    }.getOrDefault(resized)
+}
 
 // ---------------------------------------------------------------- 3. ORB artwork match (OpenCV)
 

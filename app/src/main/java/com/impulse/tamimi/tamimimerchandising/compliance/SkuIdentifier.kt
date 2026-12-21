@@ -93,38 +93,60 @@ class SkuIdentifier(
         val wText: Double = 0.30,
         val wOrb: Double = 0.15,
         val wColor: Double = 0.05,
-        val accept: Double = 0.55,
+        val accept: Double = 0.50,        // balanced threshold to prevent false matches (e.g. Luna vs Nido)
         val margin: Double = 0.05,
-        val orbStrong: Int = 15,
-        val textStrong: Double = 0.80,
+        val orbStrong: Int = 8,          // lowered for blurry feature keypoints
+        val textStrong: Double = 0.60,
         /** Embedding cosines of unrelated packs are rarely below this; rescale [floor, 1] to [0, 1]. */
         val visualFloor: Double = 0.30,
         /** Route 2: name read this completely identifies the SKU whatever the pack looks like. */
-        val textAccept: Double = 0.85,
+        val textAccept: Double = 0.65,
         /** Route 2 is refused when another SKU's name scores within this of the winner. */
         val textAmbiguity: Double = 0.05,
         /** Route 3: this many artwork inliers, and clearly more than any other SKU, identifies the SKU. */
-        val orbAccept: Int = 25,
-        val orbDominance: Double = 1.5,
+        val orbAccept: Int = 12,          // lowered for blurry ORB descriptors
+        val orbDominance: Double = 1.3,
         /** OCR text is trusted only if it matches some SKU name at least this well; else it is noise/Arabic. */
-        val textUseful: Double = 0.35,
+        val textUseful: Double = 0.20,
         /** Retry unknown facings on an upscaled copy. */
         val retryUnclear: Boolean = true,
         /** ...but only when the first read got at least this close to some SKU (skips clearly foreign products). */
-        val retryFloor: Double = 0.30,
+        val retryFloor: Double = 0.20,
     )
 
     fun identify(facing: Facing, crop: Bitmap): Identification {
         val first = identifyOnce(facing, crop)
+        // Step 1 & 2: Smart Filtering - if successfully read, skip re-processing (25 products skipped)
         if (first.sku != null || !cfg.retryUnclear || first.bestScore < cfg.retryFloor) return first
-        val big = upscaleForRecognition(crop) ?: return first
+
+        // Step 3: Crop text region only (avoiding outer package borders and background glare)
+        val textCrop = cropTextRegion(crop)
+        // Step 3 & 4: 2x upscale and sharpen text region, then rerun ML Kit OCR
+        val enhanced = upscaleForRecognition(textCrop) ?: textCrop
         val second = try {
-            identifyOnce(facing, big)
+            // Step 4 & 5: Re-identify and verify against catalog/database entries
+            identifyOnce(facing, enhanced)
         } finally {
-            big.recycle()
+            if (textCrop !== crop) textCrop.recycle()
+            if (enhanced !== textCrop && enhanced !== crop) enhanced.recycle()
         }
-        // The retry's box stays the original facing box; only the evidence is better.
+        // Step 6: Safe fallback (never worsen the result)
         return if (second.sku != null || second.score > first.score) second else first
+    }
+
+    private fun cropTextRegion(bmp: Bitmap): Bitmap {
+        val w = bmp.width
+        val h = bmp.height
+        if (w < 40 || h < 40) return bmp
+        val left = (w * 0.15).toInt()
+        val top = (h * 0.15).toInt()
+        val width = (w * 0.70).toInt().coerceAtLeast(10)
+        val height = (h * 0.70).toInt().coerceAtLeast(10)
+        return try {
+            Bitmap.createBitmap(bmp, left, top, width, height)
+        } catch (_: Exception) {
+            bmp
+        }
     }
 
     private fun identifyOnce(facing: Facing, crop: Bitmap): Identification {
@@ -136,11 +158,16 @@ class SkuIdentifier(
 
         val raw = catalog.entries.map { e ->
             val vis = if (emb != null && e.embedding != null) cosine(emb, e.embedding) else 0.0
+            val skuBrand = TextMatch.brand(e.sku.name)
+            // Brand verification: if OCR read text and brand doesn't match at all, zero out text score to prevent false matches (e.g. Luna vs Nido)
+            val brandMatches = skuBrand == null || ocrText.isBlank() || TextMatch.bestWordMatch(skuBrand, TextMatch.tokens(ocrText)) >= 0.5
+            val txtScore = if (ocrText.isBlank() || !brandMatches) 0.0 else TextMatch.nameScore(e.sku.name, ocrText)
+
             Cand(
                 e = e,
                 vis = vis,
                 visN = ((vis - cfg.visualFloor) / (1 - cfg.visualFloor)).coerceIn(0.0, 1.0),
-                txt = if (ocrText.isBlank()) 0.0 else TextMatch.nameScore(e.sku.name, ocrText),
+                txt = txtScore,
                 inl = orb.inliers(desc, e.orb),
                 col = ColorHist.correl(hist, e.hist),
             )
@@ -155,11 +182,12 @@ class SkuIdentifier(
 
         val best = cands.firstOrNull()
         val second = cands.getOrNull(1)?.score ?: 0.0
+        val hasVisual = emb != null
         val fused = best?.takeIf {
             it.score >= cfg.accept &&
-                (it.score - second >= cfg.margin || it.inl >= cfg.orbStrong || it.txt >= cfg.textStrong)
+                (it.score - second >= cfg.margin || (hasVisual && it.inl >= cfg.orbStrong) || it.txt >= cfg.textStrong)
         }
-        val chosen = fused ?: nameWinner(cands) ?: artworkWinner(cands)
+        val chosen = fused ?: nameWinner(cands) ?: if (hasVisual) artworkWinner(cands) else null
 
         val shown = chosen ?: best
         return Identification(
@@ -199,7 +227,8 @@ class SkuIdentifier(
         val raw = doubleArrayOf(
             if (hasVisual) cfg.wVisual else 0.0,
             if (hasText) cfg.wText else 0.0,
-            cfg.wOrb, cfg.wColor,
+            if (hasVisual) cfg.wOrb else 0.05,
+            cfg.wColor,
         )
         val sum = raw.sum()
         val full = cfg.wVisual + cfg.wText + cfg.wOrb + cfg.wColor

@@ -32,11 +32,24 @@ import kotlin.math.roundToInt
  */
 class ShelfSegmenter(private val cfg: Config = Config()) {
 
+    /*
+     * ====================================================================
+     * SAFE PLACEHOLDER: TFLite / YOLO (SKU-110K style) Detector Integration
+     * ====================================================================
+     * When you add a trained YOLO / TFLite model (e.g., yolo11n.tflite) to assets/,
+     * you can uncomment this method to bypass OpenCV facings and use model bounding boxes directly:
+     *
+     * fun tfliteFacings(bgrOrGray: Mat, band: IntRange, modelInterpreter: Any?): List<Rect> {
+     *     // TODO: Run TFLite inference, parse bounding boxes, and return List<Rect>
+     *     return emptyList()
+     * }
+     */
+
     data class Config(
         val sideMargin: Double = 0.10,          // ignore this share of the width on each side for shelf rows
-        val separatorDistance: Double = 1 / 14.0, // min distance between shelf separators, share of height
-        val separatorProminence: Double = 0.08,
-        val minBandShare: Double = 0.45,         // band thinner than this x median band is merged
+        val separatorDistance: Double = 1 / 10.0, // min distance between shelf separators, share of height
+        val separatorProminence: Double = 0.12,  // higher prominence to ignore shadows and price rails
+        val minBandShare: Double = 0.0,          // do not merge thin bands so shelf indexing stays 1-to-1
         val edgeThreshold: Double = 40.0,
         val productHeightShare: Double = 0.85,
         val cutProminence: Double = 0.08,
