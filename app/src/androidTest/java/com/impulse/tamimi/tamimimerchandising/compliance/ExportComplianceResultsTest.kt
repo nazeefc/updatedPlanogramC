@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.impulse.tamimi.tamimimerchandising.planogram.data.PlanogramDatabase
 import com.impulse.tamimi.tamimimerchandising.planogram.data.RealComplianceEngine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,10 +25,7 @@ class ExportComplianceResultsTest {
         val skuDao = db.displaySkuDao()
 
         val engine = RealComplianceEngine(appContext)
-        val allDisplays = runBlocking { displayDao.all().let { flowList ->
-            // collect first emission from flow
-            kotlinx.coroutines.flow.first(flowList)
-        } }
+        val allDisplays = runBlocking { displayDao.search("").first() }
 
         val targetDisplays = allDisplays.filter { it.displayId in listOf(
             "ACG926", "ACG927", "ACG929", "ACH013", "ACH015", "ACH017",
@@ -40,7 +38,7 @@ class ExportComplianceResultsTest {
 
         runBlocking {
             for (display in targetDisplays) {
-                val skus = skuDao.skus(display.displayId).let { kotlinx.coroutines.flow.first(it) }
+                val skus = skuDao.forDisplay(display.displayId).first()
                 Log.i("ComplianceExport", "Running compare for ${display.displayId} with ${skus.size} skus...")
                 val res = try {
                     engine.compare(display, skus)

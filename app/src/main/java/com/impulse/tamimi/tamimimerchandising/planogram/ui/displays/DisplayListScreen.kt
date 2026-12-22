@@ -200,7 +200,7 @@ private fun DisplayRow(display: DisplayEntity, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "SKUs: ${display.skuCount}    Merchandiser: ${display.merchandiser}",
+                    text = "SKU rows: ${display.skuCount}    Merchandiser: ${display.merchandiser}",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

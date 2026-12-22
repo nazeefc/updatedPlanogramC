@@ -1,7 +1,10 @@
 # Planogram Mobile
 
-Android app (Jetpack Compose + Room) for planogram compliance, with the offline comparison
-pipeline wired in.
+Android app (Jetpack Compose + Room) for planogram compliance. Compare Online uses
+Gemini through a local Node.js service. **[Run the app and configure the key](RUN_ONLINE.md)**.
+
+The sections below describe the original offline baseline and its calibration tests.
+The online screen uses stricter placement rules and separate coverage and product metrics.
 
 ## App
 
@@ -15,7 +18,7 @@ Three screens, matching the mock-ups:
    Approved product and Visible product.
 
 `ComplianceEngine` (`data/Compliance.kt`) is the seam between the UI and the comparison.
-`RealComplianceEngine` is what the app runs: it downloads the planogram, the employee photo and
+`RealComplianceEngine` is the offline baseline: it downloads the planogram, the employee photo and
 the SKU images with Coil, feeds them to the OpenCV + ML Kit pipeline described below, and folds
 its product-level `ComplianceReport` into the position-level `ComplianceResult` screen 3 draws.
 `PendingComplianceEngine` is kept as a no-op for previews and tests.

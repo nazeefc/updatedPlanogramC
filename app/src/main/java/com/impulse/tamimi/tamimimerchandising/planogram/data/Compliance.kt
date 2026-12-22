@@ -34,7 +34,9 @@ data class PositionResult(
      */
     val locationLabel: String? = null,
     /** Why the engine decided this, in one line. Shown under the row. */
-    val reason: String? = null
+    val reason: String? = null,
+    val articleNo: String? = null,
+    val finding: Finding? = null
 ) {
     val location: String get() = locationLabel ?: "Position $position"
 }
@@ -46,6 +48,12 @@ data class ComplianceResult(
     /** Anything the user needs to know about how this result was produced. */
     val note: String? = null
 ) {
+    val coveragePercent: Float get() =
+        if (expected == 0) 0f else (matchCount + mismatchCount) * 100f / expected
+    val productPercent: Float? get() {
+        val judged = positions.mapNotNull { it.finding?.correctProduct }
+        return if (judged.isEmpty()) null else judged.count { it } * 100f / judged.size
+    }
     val matchCount: Int get() = positions.count { it.status == PositionStatus.MATCH }
     val mismatchCount: Int get() = positions.count { it.status == PositionStatus.MISMATCH }
     val unclearCount: Int get() = positions.count { it.status == PositionStatus.UNCLEAR }
@@ -70,9 +78,7 @@ data class ComplianceResult(
 /**
  * Compares the employee photo against the approved planogram.
  *
- * The shipping implementation is [com.impulse.tamimi.tamimimerchandising.planogram.data.RealComplianceEngine],
- * which runs the OpenCV + ML Kit pipeline in `compliance/`. [PendingComplianceEngine] is kept as a
- * no-op for previews and tests.
+ * [OnlineComplianceEngine] is the default. [RealComplianceEngine] is the offline baseline.
  */
 interface ComplianceEngine {
     suspend fun compare(display: DisplayEntity, skus: List<DisplaySkuEntity>): ComplianceResult

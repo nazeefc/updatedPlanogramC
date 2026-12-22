@@ -325,7 +325,7 @@ class RealComplianceEngine(context: Context) : ComplianceEngine {
 }
 
 /** Writes the facing crops the result screen shows next to each approved product image. */
-private class CropStore(context: Context, displayId: String) {
+internal class CropStore(context: Context, displayId: String) {
 
     private val dir = File(context.cacheDir, "compare/$displayId").apply {
         deleteRecursively()
@@ -345,7 +345,7 @@ private class CropStore(context: Context, displayId: String) {
         val crop = Bitmap.createBitmap(photo, x, y, w, h)
         val file = File(dir, "$index.jpg")
         file.outputStream().use { crop.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        crop.recycle()
+        if (crop !== photo) crop.recycle()
         file.toURI().toString()
     }.getOrNull()
 }

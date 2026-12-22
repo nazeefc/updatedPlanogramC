@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -94,8 +95,7 @@ fun ComparisonResultScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Downloading the planogram, the photo and the SKU images, then " +
-                            "reading the shelves. This takes a few seconds.",
+                        text = state.progress,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -111,7 +111,11 @@ fun ComparisonResultScreen(
                     .padding(24.dp),
                 Alignment.Center
             ) {
-                Text(state.error!!, color = MaterialTheme.colorScheme.error)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(state.error!!, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = viewModel::compare) { Text("Retry") }
+                }
             }
 
             result != null -> LazyColumn(
@@ -138,7 +142,7 @@ fun ComparisonResultScreen(
 
                 item {
                     Text(
-                        text = "Positions (${result.positions.size})",
+                        text = "Products (${result.positions.size})",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -173,12 +177,17 @@ private fun SummaryCard(result: ComplianceResult) {
             )
             Spacer(Modifier.height(8.dp))
 
+            result.productPercent?.let {
+                Text("Product match " + "%.1f%%".format(it), fontWeight = FontWeight.SemiBold)
+            }
+            Text("Placement coverage " + "%.1f%%".format(result.coveragePercent) +
+                " · ${result.matchCount + result.mismatchCount}/${result.expected} assessed")
             val percent = result.matchPercent
             Text(
                 text = if (percent == null) {
-                    "Planogram Match —"
+                    "Compliance —"
                 } else {
-                    "Planogram Match ${"%.1f".format(percent)}%"
+                    "Compliance ${"%.1f".format(percent)}%"
                 },
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -194,7 +203,7 @@ private fun SummaryCard(result: ComplianceResult) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Expected: ${result.expected}",
+                text = "Expected: ${result.expected} · Unclear and extras excluded from compliance",
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -235,7 +244,7 @@ private fun PositionCard(position: PositionResult, employeePhotoUrl: String?) {
         Column(Modifier.padding(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ProductThumb(
-                    label = "Approved planogram",
+                    label = "SKU reference",
                     url = position.approvedImageUrl,
                     modifier = Modifier.weight(1f)
                 )
@@ -249,10 +258,11 @@ private fun PositionCard(position: PositionResult, employeePhotoUrl: String?) {
             Spacer(Modifier.height(12.dp))
 
             Field("Display ID", position.displayId)
+            position.articleNo?.let { Field("Article no.", it) }
             Field("Location", position.location)
             Field(
                 label = "App result",
-                value = position.status.label,
+                value = position.finding?.label ?: position.status.label,
                 valueColor = position.status.color
             )
             Field("Approved product", position.approvedProduct)

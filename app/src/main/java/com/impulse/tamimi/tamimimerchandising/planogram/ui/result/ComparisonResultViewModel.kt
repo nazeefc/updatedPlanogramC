@@ -8,18 +8,19 @@ import com.impulse.tamimi.tamimimerchandising.planogram.data.ComplianceEngine
 import com.impulse.tamimi.tamimimerchandising.planogram.data.ComplianceResult
 import com.impulse.tamimi.tamimimerchandising.planogram.data.DisplayEntity
 import com.impulse.tamimi.tamimimerchandising.planogram.data.PlanogramRepository
-import com.impulse.tamimi.tamimimerchandising.planogram.data.RealComplianceEngine
-import kotlinx.coroutines.Dispatchers
+import com.impulse.tamimi.tamimimerchandising.planogram.data.OnlineComplianceEngine
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class ComparisonUiState(
     val running: Boolean = true,
+    val progress: String = "Preparing display…",
     val display: DisplayEntity? = null,
     val result: ComplianceResult? = null,
     val error: String? = null
@@ -32,7 +33,10 @@ class ComparisonResultViewModel(
 
     private val repository = PlanogramRepository.get(app)
     private val displayId: String = checkNotNull(savedStateHandle["displayId"])
-    private val engine: ComplianceEngine = RealComplianceEngine(app)
+    private var comparison: Job? = null
+    private val engine: ComplianceEngine = OnlineComplianceEngine(app) { message ->
+        _uiState.update { it.copy(progress = message) }
+    }
 
     private val _uiState = MutableStateFlow(ComparisonUiState())
     val uiState: StateFlow<ComparisonUiState> = _uiState.asStateFlow()
@@ -42,8 +46,9 @@ class ComparisonResultViewModel(
     }
 
     fun compare() {
-        _uiState.update { it.copy(running = true, error = null) }
-        viewModelScope.launch {
+        if (comparison?.isActive == true) return
+        _uiState.value = ComparisonUiState()
+        comparison = viewModelScope.launch {
             try {
                 val display = repository.display(displayId).first()
                 val skus = repository.skus(displayId).first()
@@ -54,14 +59,14 @@ class ComparisonResultViewModel(
                     )
                     return@launch
                 }
-                // The engine downloads images and runs OpenCV / ML Kit; it switches to its own
-                // dispatcher internally, so this only keeps it off the main thread.
-                val result = withContext(Dispatchers.Default) { engine.compare(display, skus) }
+                val result = engine.compare(display, skus)
                 _uiState.value = ComparisonUiState(
                     running = false,
                     display = display,
                     result = result
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = ComparisonUiState(
                     running = false,

@@ -5,6 +5,12 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// OneDrive can lock generated Room files while KSP replaces them between builds.
+if (rootDir.invariantSeparatorsPath.contains("/OneDrive/", ignoreCase = true)) {
+    val localBuild = File(System.getProperty("java.io.tmpdir"), "PlanogramMobile-${rootDir.path.hashCode()}/app")
+    layout.buildDirectory.set(localBuild)
+}
+
 android {
     namespace = "com.impulse.tamimi.tamimimerchandising"
     compileSdk = 35
@@ -73,6 +79,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // --- the comparison pipeline (compliance/) ---
     // Shelf and facing segmentation, ORB artwork matching, colour histograms.

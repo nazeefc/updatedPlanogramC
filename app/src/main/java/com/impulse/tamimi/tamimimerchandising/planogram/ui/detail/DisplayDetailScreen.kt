@@ -34,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +60,21 @@ fun DisplayDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val display = state.display
+    val planned = state.skus.distinctBy { it.articleNo }
+    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (confirm && display != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Compare with Gemini?") },
+            text = { Text("The planogram, employee photo, product images and SKU labels will go to Google via your PC. Free-tier data may be reviewed and used to improve Google products. Only continue with approved, non-confidential images without personal data.") },
+            confirmButton = {
+                Button(onClick = { confirm = false; onCompare(display.displayId) }) { Text("Compare online") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirm = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -78,9 +94,9 @@ fun DisplayDetailScreen(
         },
         bottomBar = {
             CompareBar(
-                enabled = display != null && state.skus.isNotEmpty(),
+                enabled = display?.planogramUrl != null && display.afterImageUrl != null && planned.isNotEmpty(),
                 hasPhoto = display?.afterImageUrl != null,
-                onCompare = { display?.let { onCompare(it.displayId) } }
+                onCompare = { confirm = true }
             )
         }
     ) { inner ->
@@ -124,7 +140,7 @@ fun DisplayDetailScreen(
 
             item {
                 Text(
-                    text = "Planned SKUs (${state.skus.size})",
+                    text = "Planned SKUs (${planned.size})",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -132,7 +148,7 @@ fun DisplayDetailScreen(
                 )
             }
 
-            items(state.skus, key = { it.id }) { sku -> SkuRow(sku) }
+            items(planned, key = { it.id }) { sku -> SkuRow(sku) }
         }
     }
 }
@@ -149,7 +165,7 @@ private fun CompareBar(enabled: Boolean, hasPhoto: Boolean, onCompare: () -> Uni
         ) {
             if (!hasPhoto) {
                 Text(
-                    text = "No employee photo on this display yet - comparing will have nothing to read.",
+                    text = "Employee photo required for comparison.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -163,7 +179,7 @@ private fun CompareBar(enabled: Boolean, hasPhoto: Boolean, onCompare: () -> Uni
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text("COMPARE", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("COMPARE ONLINE", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

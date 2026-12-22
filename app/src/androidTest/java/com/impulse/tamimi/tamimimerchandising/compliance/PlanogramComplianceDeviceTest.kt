@@ -52,9 +52,7 @@ class PlanogramComplianceDeviceTest {
             val name = stem.substringAfter("__", stem)
             SkuInfo(upc, name) to bitmap("$base/skus/$file")
         }
-        val tessDir = appCtx.filesDir.absolutePath   // must contain tessdata/eng.traineddata
-        val ocr = if (File(tessDir, "tessdata/eng.traineddata").exists())
-            CombinedOcr(MlKitOcr(), TesseractOcr(tessDir)) else MlKitOcr()
+        val ocr = MlKitOcr()
         val embedder = runCatching { TfliteEmbedder(appCtx, EMBEDDER) }
             .onFailure { Log.w(PlanogramAnalyzer.TAG, "No embedder ($EMBEDDER): visual weight goes to OCR/ORB", it) }
             .getOrNull()
