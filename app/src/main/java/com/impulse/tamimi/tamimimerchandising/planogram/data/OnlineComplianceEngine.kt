@@ -35,7 +35,8 @@ class OnlineComplianceEngine(
         }
         progress("Checking the planogram and employee photo…")
         val plan = load(display.planogramUrl, 2400) ?: error("Cannot load planogram. Check the image and internet connection.")
-        val photo = load(display.afterImageUrl, 2800) ?: error("Cannot load employee photo. Check the image and internet connection.")
+        val rawPhoto = CapturedPhotoStore.capturedBitmap ?: load(display.afterImageUrl, 2800) ?: error("Cannot load employee photo. Check the image and internet connection.")
+        val photo = rawPhoto.enhanceForAi()
         require(minOf(plan.width, plan.height, photo.width, photo.height) >= 160) {
             "Image resolution too low. Provide a clearer planogram or employee photo."
         }
@@ -157,6 +158,27 @@ private fun Bitmap.jpeg(): String {
     val bytes = ByteArrayOutputStream()
     check(compress(Bitmap.CompressFormat.JPEG, 90, bytes)) { "Cannot encode image." }
     return Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+}
+
+private fun Bitmap.enhanceForAi(): Bitmap {
+    return try {
+        val enhanced = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(enhanced)
+        val paint = android.graphics.Paint()
+        val colorMatrix = android.graphics.ColorMatrix().apply {
+            set(floatArrayOf(
+                1.2f, 0f, 0f, 0f, 10f,
+                0f, 1.2f, 0f, 0f, 10f,
+                0f, 0f, 1.2f, 0f, 10f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+        }
+        paint.colorFilter = android.graphics.ColorMatrixColorFilter(colorMatrix)
+        canvas.drawBitmap(this, 0f, 0f, paint)
+        enhanced
+    } catch (_: Exception) {
+        this
+    }
 }
 
 private fun JSONArray.rows() = List(length()) { getJSONObject(it) }

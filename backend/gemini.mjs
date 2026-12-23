@@ -28,7 +28,7 @@ export function createAnalyzer(key, send = fetch, order = models, wait = sleep) 
       // Reserve time for 3.6 within the server's 115 s deadline, even if 3.8 hangs.
       const deadline = hasBackup ? AbortSignal.timeout(40_000) : null
       const active = deadline && signal ? AbortSignal.any([signal, deadline]) : deadline ?? signal
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 2; attempt++) {
         signal?.throwIfAborted()
         if (deadline?.aborted) continue modelLoop
         let response, payload
@@ -54,12 +54,12 @@ export function createAnalyzer(key, send = fetch, order = models, wait = sleep) 
         if (transient.has(response.status)) {
           // Bound retries within the HTTP deadline. Never retry a busy model before Retry-After.
           const delay = retryDelay(response, failures++)
-          const retrySame = attempt < 2 && delay <= 20_000
+          const retrySame = attempt === 0 && delay <= 15_000
           if (!retrySame && !hasBackup) {
             throw new Failure(503, 'Gemini is temporarily busy (HTTP ' + response.status +
               '). Wait a minute and tap Retry. No score was calculated.')
           }
-          await wait(Math.min(delay, 20_000), undefined, { signal })
+          await wait(Math.min(delay, 15_000), undefined, { signal })
           if (retrySame) continue
           continue modelLoop
         }

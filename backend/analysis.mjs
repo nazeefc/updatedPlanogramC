@@ -26,9 +26,12 @@ If absent, ambiguous or unreadable set unknown fields to zero. Catalogue order i
   check: `Inspect the ACTUAL photo independently. Use the approved layout for expected placement
 only. Search the entire display, including moved products. Never assume expected equals actual.
 Reference pack shots are examples, never evidence of presence. EXACT requires positive evidence
-for brand, product, variant and size. A different wrapper alone is acceptable. For similar packs
-with unreadable distinguishing labels use UNCLEAR. Identify a clearly visible substitute in the
-expected slot as WRONG_SIZE, WRONG_VARIANT or WRONG_PRODUCT only if the target is not elsewhere.
+for brand, product, variant and size. A different flavor, ingredient, or product variant of the same
+brand (e.g., Strawberry vs Vanilla, Almond vs Oat, Regular vs Light) must NEVER be judged as EXACT;
+it must be strictly classified as WRONG_VARIANT. Read flavor badges and sub-text carefully. A different
+wrapper alone is acceptable. For similar packs with unreadable distinguishing labels use UNCLEAR.
+Identify a clearly visible substitute in the expected slot as WRONG_SIZE, WRONG_VARIANT or
+WRONG_PRODUCT only if the target is not elsewhere.
 MISSING requires a full, clear view of the relevant display and confirmed absence. If the view
 is blurred, cropped, obstructed, reflective or unreadable use UNCLEAR. Do not reuse a pack
 for multiple targets. For each detection give actual location, visible name including observed
